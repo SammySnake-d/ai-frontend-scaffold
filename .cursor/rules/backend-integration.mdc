@@ -1,0 +1,180 @@
+---
+description: 前后端联调规范
+globs:
+alwaysApply: true
+---
+
+# 前后端联调规范
+
+本规则定义前后端联调的强约束。
+
+## 核心原则
+
+### 同源 API 访问
+
+前端代码**只能**访问以下同源前缀：
+
+- `/api/:path*` - 业务 API
+- `/auth/:path*` - 认证 API（可选）
+- `/files/:path*` - 文件服务（可选）
+
+### 禁止事项
+
+- ❌ 在业务代码中直接写死 `http://localhost:8000`
+- ❌ 在业务代码中直接写死 `https://api.xxx.com`
+- ❌ 在组件/页面中直接使用 axios/fetch 调用外部 URL
+
+```typescript
+// ❌ Bad - 硬编码后端地址
+const response = await axios.get('http://localhost:8000/api/users');
+
+// ❌ Bad - 在组件中直接调用
+const response = await fetch('https://api.example.com/users');
+
+// ✅ Good - 通过 services 调用同源路径
+import services from '@/lib/services';
+const users = await services.user.getAll();
+```
+
+## rewrites 反代策略
+
+### 配置方式
+
+通过 `next.config.ts` 的 `rewrites()` 将同源前缀映射到后端：
+
+```typescript
+// next.config.ts
+import type { NextConfig } from "next";
+
+const nextConfig: NextConfig = {
+  async rewrites() {
+    const backendUrl = process.env.BACKEND_URL || 'http://localhost:8000';
+    
+    return [
+      // 标准 RESTful API
+      {
+        source: '/api/:path*',
+        destination: `${backendUrl}/api/:path*`,
+      },
+      // 认证服务（可选）
+      {
+        source: '/auth/:path*',
+        destination: `${process.env.AUTH_URL || backendUrl}/auth/:path*`,
+      },
+      // 文件服务（可选）
+      {
+        source: '/files/:path*',
+        destination: `${process.env.FILES_URL || backendUrl}/files/:path*`,
+      },
+    ];
+  },
+};
+
+export default nextConfig;
+```
+
+### 环境变量命名
+
+推荐统一的环境变量命名：
+
+| 变量名 | 用途 | 示例 |
+|--------|------|------|
+| `BACKEND_URL` | 默认后端地址 | `http://localhost:8000` |
+| `AUTH_URL` | 认证服务地址（可选） | `http://localhost:8001` |
+| `FILES_URL` | 文件服务地址（可选） | `http://localhost:8002` |
+
+### .env.example
+
+```bash
+# 后端服务地址
+BACKEND_URL=http://localhost:8000
+
+# 认证服务地址（可选，默认使用 BACKEND_URL）
+# AUTH_URL=http://localhost:8001
+
+# 文件服务地址（可选，默认使用 BACKEND_URL）
+# FILES_URL=http://localhost:8002
+
+# 前端地址
+NEXT_PUBLIC_APP_URL=http://localhost:3000
+```
+
+## 多后端（微服务）支持
+
+通过多条 rewrite 规则实现：
+
+```typescript
+async rewrites() {
+  return [
+    // 用户服务
+    {
+      source: '/api/users/:path*',
+      destination: `${process.env.USER_SERVICE_URL}/api/users/:path*`,
+    },
+    // 订单服务
+    {
+      source: '/api/orders/:path*',
+      destination: `${process.env.ORDER_SERVICE_URL}/api/orders/:path*`,
+    },
+    // 支付服务
+    {
+      source: '/api/payments/:path*',
+      destination: `${process.env.PAYMENT_SERVICE_URL}/api/payments/:path*`,
+    },
+    // 默认后端
+    {
+      source: '/api/:path*',
+      destination: `${process.env.BACKEND_URL}/api/:path*`,
+    },
+  ];
+}
+```
+
+## Service 层调用
+
+所有 API 调用必须通过 `lib/services` 进行：
+
+```typescript
+// ✅ Good
+import services from '@/lib/services';
+
+// 获取用户列表
+const users = await services.user.getAll();
+
+// 创建用户
+const newUser = await services.user.create({
+  name: 'John',
+  email: 'john@example.com',
+});
+
+// ❌ Bad - 直接使用 axios
+import axios from 'axios';
+const response = await axios.get('/api/users');
+```
+
+## 接入新后端流程
+
+1. 添加环境变量到 `.env.example` 和 `.env.local`
+2. 在 `next.config.ts` 添加 rewrite 规则
+3. 在 `lib/services/` 创建对应的 service 模块
+4. 通过 `services` 对象调用
+
+## 错误处理
+
+Service 层统一处理 HTTP 错误：
+
+```typescript
+import services from '@/lib/services';
+import { ValidationError, NotFoundError } from '@/lib/services';
+
+try {
+  const user = await services.user.getById({ id: '123' });
+} catch (error) {
+  if (error instanceof NotFoundError) {
+    // 用户不存在
+  } else if (error instanceof ValidationError) {
+    // 参数验证失败
+  }
+}
+```
+

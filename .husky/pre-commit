@@ -1,0 +1,8 @@
+#!/bin/sh
+
+# 运行 lint-staged（对暂存文件执行 eslint + prettier）
+npx lint-staged
+
+# 运行完整的类型检查
+echo "Running typecheck..."
+pnpm typecheck

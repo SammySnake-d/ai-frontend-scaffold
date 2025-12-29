@@ -1,0 +1,114 @@
+---
+description: 代码质量与提交检查规范
+globs:
+alwaysApply: true
+---
+
+# 代码质量与提交检查规范
+
+本规则定义代码质量门槛和提交前检查流程。
+
+## 工程化工具链
+
+项目集成以下工具，确保代码质量：
+
+| 工具 | 用途 | 配置文件 |
+|------|------|----------|
+| ESLint | 静态检查 | `eslint.config.mjs` |
+| Prettier | 格式化 | `.prettierrc` |
+| lint-staged | 暂存区检查 | `package.json` |
+| husky | Git hooks | `.husky/` |
+
+## 提交前检查（pre-commit）
+
+每次 `git commit` 时自动执行：
+
+```bash
+# 对 *.{ts,tsx,js,jsx} 文件
+eslint --fix
+prettier --write
+
+# 对 *.{json,css,md,mdx} 文件
+prettier --write
+```
+
+## AI 约束
+
+### 修改/新增文件后必须自检
+
+1. **类型检查**：确保没有 TypeScript 错误
+2. **Lint 检查**：确保没有 ESLint 错误
+3. **格式化**：确保代码格式正确（尤其是 Tailwind class 顺序）
+
+### 允许的行为
+
+- AI 可以在提交前说明"我将运行哪些检查"
+- AI 可以使用 `eslint --fix` 自动修复简单问题
+
+### 禁止的行为
+
+- ❌ 为了通过 lint 进行无关重构
+- ❌ 忽略类型错误
+- ❌ 禁用 ESLint 规则（除非有充分理由并注释说明）
+
+## ESLint 核心规则
+
+```javascript
+// eslint.config.mjs 中的关键规则
+{
+  // 禁止未使用的变量（允许 _ 前缀）
+  "@typescript-eslint/no-unused-vars": ["error", { 
+    argsIgnorePattern: "^_",
+    varsIgnorePattern: "^_" 
+  }],
+  
+  // 禁止使用 any
+  "@typescript-eslint/no-explicit-any": "error",
+  
+  // React Hooks 规则
+  "react-hooks/rules-of-hooks": "error",
+  "react-hooks/exhaustive-deps": "warn",
+}
+```
+
+## Prettier 配置
+
+```json
+{
+  "semi": true,
+  "singleQuote": true,
+  "tabWidth": 2,
+  "trailingComma": "es5",
+  "printWidth": 100,
+  "plugins": ["prettier-plugin-tailwindcss"]  // 自动排序 Tailwind class
+}
+```
+
+## 快速修复命令
+
+```bash
+# 检查所有文件
+npm run lint
+npm run format:check
+
+# 自动修复
+npm run lint:fix
+npm run format
+```
+
+## 团队协作 vs 个人项目
+
+| 场景 | 推荐配置 |
+|------|----------|
+| 团队协作仓库 | ESLint + Prettier + lint-staged + husky（全部启用） |
+| 个人项目/快速原型 | 可关闭 husky，但保留 ESLint + Prettier |
+
+### 关闭 husky（个人项目）
+
+```bash
+# 临时跳过 pre-commit
+git commit --no-verify -m "message"
+
+# 或删除 .husky 目录
+rm -rf .husky
+```
