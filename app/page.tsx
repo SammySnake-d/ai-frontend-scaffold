@@ -1,9 +1,32 @@
+'use client';
+
+import { useTheme } from 'next-themes';
+import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { ArrowRight, Code2, Layers, Shield, Zap } from 'lucide-react';
+import { ArrowRight, Code2, Layers, Moon, Shield, Sun, Zap } from 'lucide-react';
 
 export default function HomePage() {
+  const { theme, setTheme } = useTheme();
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center p-8">
+    <main className="bg-background relative flex min-h-screen flex-col items-center justify-center p-8">
+      {/* 主题切换按钮 */}
+      <div className="absolute top-4 right-4">
+        <Button
+          variant="ghost"
+          size="icon"
+          onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
+          className="text-muted-foreground hover:text-foreground"
+        >
+          {mounted && (theme === 'dark' ? <Sun className="size-5" /> : <Moon className="size-5" />)}
+          <span className="sr-only">切换主题</span>
+        </Button>
+      </div>
       <div className="mx-auto max-w-4xl text-center">
         <h1 className="mb-4 text-4xl font-bold tracking-tight sm:text-6xl">AI Frontend Scaffold</h1>
         <p className="text-muted-foreground mb-8 text-lg">面向 AI 代码生成优化的通用前端脚手架</p>
@@ -33,13 +56,17 @@ export default function HomePage() {
 
         <div className="flex flex-col items-center gap-4 sm:flex-row sm:justify-center">
           <Button size="lg" asChild>
-            <a href="https://github.com" target="_blank" rel="noopener noreferrer">
+            <a
+              href="https://github.com/SammySnake-d/ai-frontend-scaffold"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
               开始使用
               <ArrowRight className="ml-2 h-4 w-4" />
             </a>
           </Button>
           <Button variant="outline" size="lg" asChild>
-            <a href="/CLAUDE.md" target="_blank" rel="noopener noreferrer">
+            <a href="/docs" rel="noopener noreferrer">
               查看文档
             </a>
           </Button>

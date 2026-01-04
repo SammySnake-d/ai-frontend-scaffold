@@ -32,12 +32,7 @@ export default function RootLayout({
       suppressHydrationWarning
     >
       <body className="hide-scrollbar font-sans antialiased">
-        <ThemeProvider
-          attribute="class"
-          defaultTheme="system"
-          enableSystem
-          disableTransitionOnChange
-        >
+        <ThemeProvider attribute="class" defaultTheme="dark" enableSystem disableTransitionOnChange>
           {children}
           <Toaster position="top-center" />
         </ThemeProvider>

@@ -72,3 +72,8 @@ public/workbox-*.js
 .cache
 .eslintcache
 .stylelintcache
+
+
+# IDE
+.idea
+.vscode
